@@ -1,7 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { NotesService } from './notes.service';
-import { createNoteSchema } from './notes.schema';
-import { ZodError } from 'zod';
+import { createNoteSchema, type CreateNoteInput } from './notes.schema';
 
 @Controller('notes')
 export class NotesController {
@@ -13,17 +13,7 @@ export class NotesController {
   }
 
   @Post()
-  createNote(@Body() body: unknown) {
-    try {
-      const input = createNoteSchema.parse(body);
-
-      return this.notesService.create(input);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        throw new BadRequestException(error.issues);
-      }
-
-      throw error;
-    }
+  createNote(@Body(new ZodValidationPipe(createNoteSchema)) input: CreateNoteInput) {
+    return this.notesService.create(input);
   }
 }
