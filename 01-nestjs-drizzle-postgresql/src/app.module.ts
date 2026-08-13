@@ -4,9 +4,10 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DbModule } from './db/db.module';
 import { HealthModule } from './health/health.module';
+import { NotesModule } from './notes/notes.module';
 
 @Module({
-  imports: [ConfigModule.forRoot(), DbModule, HealthModule],
+  imports: [ConfigModule.forRoot(), DbModule, HealthModule, NotesModule],
   controllers: [AppController],
   providers: [AppService],
 })
