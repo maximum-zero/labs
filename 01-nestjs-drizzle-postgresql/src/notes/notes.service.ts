@@ -1,15 +1,40 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { count, desc, eq, ilike, or } from 'drizzle-orm';
 import { DRIZZLE_DB, type DrizzleDb } from '../db/db.provider';
 import { notes } from '../db/schema';
-import type { CreateNoteInput, UpdateNoteInput } from './notes.schema';
+import type { CreateNoteInput, ListNotesQuery, UpdateNoteInput } from './notes.schema';
 
 @Injectable()
 export class NotesService {
   constructor(@Inject(DRIZZLE_DB) private readonly db: DrizzleDb) {}
 
-  findAll() {
-    return this.db.select().from(notes);
+  async findAll(query: ListNotesQuery) {
+    const offset = (query.page - 1) * query.limit;
+    const searchCondition = query.q
+      ? or(ilike(notes.title, `%${query.q}%`), ilike(notes.content, `%${query.q}%`))
+      : undefined;
+
+    const [items, [{ total }]] = await Promise.all([
+      this.db
+        .select()
+        .from(notes)
+        .where(searchCondition)
+        .orderBy(desc(notes.id))
+        .limit(query.limit)
+        .offset(offset),
+      this.db.select({ total: count() }).from(notes).where(searchCondition),
+    ]);
+
+    return {
+      items,
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        q: query.q,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
+    };
   }
 
   async findOne(id: number) {

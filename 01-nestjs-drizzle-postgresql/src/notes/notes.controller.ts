@@ -9,14 +9,17 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ERROR_CODE } from '../common/errors/error-code';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { NotesService } from './notes.service';
 import {
   createNoteSchema,
+  listNotesQuerySchema,
   updateNoteSchema,
   type CreateNoteInput,
+  type ListNotesQuery,
   type UpdateNoteInput,
 } from './notes.schema';
 
@@ -25,8 +28,8 @@ export class NotesController {
   constructor(private readonly notesService: NotesService) {}
 
   @Get()
-  getNotes() {
-    return this.notesService.findAll();
+  getNotes(@Query(new ZodValidationPipe(listNotesQuerySchema)) query: ListNotesQuery) {
+    return this.notesService.findAll(query);
   }
 
   @Get(':id')
